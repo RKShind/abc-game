@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ABC Adventure! 🌟</title>
+
+<!-- PWA Support -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FF6B6B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ABC Adventure">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="A fun ABC learning game for children!">
+
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -1189,6 +1199,66 @@ window.speechSynthesis?.addEventListener('voiceschanged', () => {});
 
 // ========== START ==========
 init();
+
+// ========== PWA SERVICE WORKER ==========
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/abc-game/sw.js')
+      .then(() => console.log('✅ ABC Adventure is ready to work offline!'))
+      .catch(err => console.log('SW error:', err));
+  });
+}
+
+// ========== PWA INSTALL PROMPT ==========
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install banner after 3 seconds
+  setTimeout(showInstallBanner, 3000);
+});
+
+function showInstallBanner() {
+  if (!deferredPrompt) return;
+  const banner = document.createElement('div');
+  banner.id = 'installBanner';
+  banner.style.cssText = `
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: white; border-radius: 20px; padding: 16px 24px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2); z-index: 999;
+    display: flex; align-items: center; gap: 14px;
+    font-family: 'Nunito', sans-serif; font-weight: 700;
+    border: 3px solid #FF6B6B; max-width: 340px; width: 90%;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  `;
+  banner.innerHTML = `
+    <span style="font-size:2rem">📱</span>
+    <div style="flex:1">
+      <div style="color:#2D2D2D;font-size:0.95rem">Add ABC Adventure to your home screen!</div>
+      <div style="color:#999;font-size:0.8rem;font-weight:600">Play offline anytime 🌟</div>
+    </div>
+    <button onclick="installApp()" style="
+      background:#FF6B6B; color:white; border:none; border-radius:12px;
+      padding:8px 16px; font-family:'Fredoka One',cursive; font-size:1rem;
+      cursor:pointer; white-space:nowrap;
+    ">Install</button>
+    <button onclick="document.getElementById('installBanner').remove()" style="
+      background:none; border:none; font-size:1.2rem; cursor:pointer; color:#999;
+    ">✕</button>
+  `;
+  document.body.appendChild(banner);
+}
+
+async function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner')?.remove();
+  if (outcome === 'accepted') {
+    showCelebration('App installed! 🎉 Find ABC Adventure on your home screen!');
+  }
+}
 </script>
 </body>
 </html>
